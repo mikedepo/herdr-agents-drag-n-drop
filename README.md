@@ -6,7 +6,8 @@ list and drop it into the tab you're looking at, beside any pane.
 ![Agents Drag n Drop](preview.png)
 
 - **Drag and drop.** Drag a sub-agent row and a drop map opens under the pointer:
-  the shown tab's panes as cards. Hover an edge to preview the split, let go to
+  the shown tab's panes as cards, laid out as they are. Hover an edge to preview
+  the split, let go to
   place the sub-agent's terminal there as a pane. Or hover the row and click its
   place button.
 - **Detach.** A sub-agent's pane header always shows Detach: it goes back under its
@@ -56,9 +57,10 @@ and, at the layout's root:
 ## What it runs
 
 Herdr commands only (`terminal.keep`, `pane.swap`, `terminal.park`,
-`terminal.copy`, ...). The one
-program it starts is `git rev-parse`, read-only, while "Grouped by main space" is
-chosen. No network.
+`terminal.copy`, ...). The one program it starts is `git rev-parse`, read-only,
+while "Grouped by main space" is chosen. The one file it reads is herdr-core's
+`docs.json`, read-only, when the drop map opens: it says where the tab's panes are.
+No network.
 
 Built and tested with Herdr Desktop 0.1.16 on Windows.
 

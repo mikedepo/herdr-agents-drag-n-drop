@@ -1,9 +1,9 @@
 // The drop map: put a sub-agent's terminal beside a pane of the shown tab.
 //
 // The agents list opens it as a popup (drag a sub-agent row, or click its place
-// button) with props {view: "drop", terminal, name}. Herdr tells a mod how many
-// panes a tab has but not where they are, so the map draws the tab's panes as
-// cards: the card edge nearest the pointer is where the sub-agent lands,
+// button) with props {view: "drop", terminal, name}. It draws the shown tab's panes
+// as cards where they are, in proportion (see arrangement.js; a grid when that's
+// unknown): the card edge nearest the pointer is where the sub-agent lands,
 // previewed as the split it will make. Releasing or clicking places it.
 //
 // Placing: focus the target pane, `terminal.keep` the sub-agent right of or
@@ -13,8 +13,12 @@ import { div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, panes, terminals, focused, theme, run, closeOverlay } from "herdr";
 import { paneName, taskOf } from "./names.js";
+import { tabTree, fits, gridTree, shares } from "./arrangement.js";
 
 const WHERE = { left: "left of", right: "right of", up: "above", down: "below" };
+
+// The map's size: the popup's 520px less its padding, 250px high, cards 8px apart.
+const MAP = { w: 492, h: 250, pad: 8, gap: 8 };
 
 // The edge of a w×h card nearest (x, y): the card is cut along its diagonals.
 function nearestEdge(x, y, w, h) {
@@ -57,9 +61,16 @@ function button(t, id, label, onClick) {
 }
 
 export class DropMap {
-  init() {
+  init(_given, cx) {
     this.target = null; // { pane, edge } under the pointer
     this.placing = false;
+    // The shown tab's split tree: undefined while it's read, null when unknown.
+    this.tree = undefined;
+    const tab = focused()?.tab;
+    cx.spawn(async (cx) => {
+      this.tree = tab ? await tabTree(tab).catch(() => null) : null;
+      cx.notify();
+    });
   }
 
   address() {
@@ -187,41 +198,55 @@ export class DropMap {
       );
   }
 
-  // The shown tab's panes, as cards in a grid: not their real arrangement,
-  // which mods can't see, but each card is the pane it names.
+  // The shown tab's panes as cards, where they are and in proportion; nothing
+  // while the tree is read, which takes moments.
   map(t, list, name, task, disabled) {
-    const cols = Math.max(1, Math.ceil(Math.sqrt(list.length)));
-    const rows = [];
-    for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
-    return v_flex()
+    const w = MAP.w - 2 * MAP.pad;
+    const h = MAP.h - 2 * MAP.pad;
+    const tree = this.tree && fits(this.tree, list) ? this.tree : gridTree(list);
+    const byId = new Map(list.map((p) => [p.pane, p]));
+    return div()
       .id("map")
-      .h(250)
+      .w(MAP.w)
+      .h(MAP.h)
       .flex_none()
-      .p(8)
-      .gap(8)
+      .p(MAP.pad)
       .rounded(8)
       .bg(t.canvas)
+      .when(this.tree !== undefined && list.length > 0, (el) =>
+        el.child(this.tile(t, tree, w, h, byId, name, task, disabled)),
+      );
+  }
+
+  // A node of the tree, w×h px: a row side by side, a column stacked, a block a card.
+  tile(t, node, w, h, byId, name, task, disabled) {
+    if (node.type === "block") return this.card(t, byId.get(node.id), name, task, disabled, w, h);
+    const kids = node.children ?? [];
+    const across = node.type === "row";
+    const sizes = shares(kids, (across ? w : h) - MAP.gap * (kids.length - 1));
+    return (across ? h_flex() : v_flex())
+      .w(w)
+      .h(h)
+      .flex_none()
+      .gap(MAP.gap)
       .children(
-        rows.map((row, r) =>
-          h_flex()
-            .id(`map-row-${r}`)
-            .flex_1()
-            .min_h(0)
-            .gap(8)
-            .children(row.map((p) => this.card(t, p, name, task, disabled))),
+        kids.map((kid, i) =>
+          this.tile(t, kid, across ? sizes[i] : w, across ? h : sizes[i], byId, name, task, disabled),
         ),
       );
   }
 
-  card(t, p, name, task, disabled) {
+  card(t, p, name, task, disabled, w, h) {
     const edge = !disabled && this.target?.pane === p.pane ? this.target.edge : null;
-    const face = this.face(t, p, Boolean(edge));
+    // Inside the 1px border; a previewed split halves it, inside 4px padding and gap.
+    const across = edge === "left" || edge === "right";
+    const half = edge ? (across ? h - 10 : (h - 14) / 2) : h - 2;
+    const face = this.face(t, p, Boolean(edge), half);
     return v_flex()
       .id(`card-${p.pane}`)
-      .flex_1()
-      .self_stretch()
-      .min_w(0)
-      .min_h(0)
+      .w(w)
+      .h(h)
+      .flex_none()
       .rounded(8)
       .border_1()
       .border_color(p.focused ? t.accent : t.border)
@@ -238,20 +263,22 @@ export class DropMap {
             this.place(p.pane, edgeOf(e) ?? this.target.edge, cx);
           }),
       )
-      .child(edge ? this.split(edge, face, this.landing(t, name, task)) : face);
+      .child(edge ? this.split(edge, face, this.landing(t, name, task, half)) : face);
   }
 
-  // The pane as it is now; squeezed while a split is previewed beside it.
-  face(t, p, squeezed) {
-    const pic = icon(p.program, 22, t.foreground);
+  // The pane as it is now; squeezed while a split is previewed beside it. `h`: its
+  // height, which says what fits: the icon from 80px, the line under from 54, the
+  // name always.
+  face(t, p, squeezed, h) {
+    const pic = h >= 80 ? icon(p.program, 22, t.foreground) : null;
     const term = p.terminal ? terminals().find((k) => k.address === p.terminal) : null;
     // A sub-agent's pane: what it's working on says more than its folder.
-    const under = taskOf(term) ?? (p.cwd ? folderName(p.cwd) : null);
+    const under = h >= 54 ? (taskOf(term) ?? (p.cwd ? folderName(p.cwd) : null)) : null;
     return v_flex()
       .flex_1()
       .min_w(0)
       .min_h(0)
-      .p(10)
+      .p(h >= 54 ? 10 : 2)
       .gap(4)
       .items_center()
       .justify_center()
@@ -263,13 +290,13 @@ export class DropMap {
       );
   }
 
-  // Where the sub-agent would land.
-  landing(t, name, task) {
+  // Where the sub-agent would land; what it's working on from 50px high.
+  landing(t, name, task, h) {
     return v_flex()
       .flex_1()
       .min_w(0)
       .min_h(0)
-      .p(8)
+      .p(h >= 50 ? 8 : 2)
       .items_center()
       .justify_center()
       .rounded(6)
@@ -277,7 +304,7 @@ export class DropMap {
       .border_color(t.accent)
       .bg(t.accent + "33")
       .child(div().w_full().text_center().truncate().font_semibold().child(name))
-      .when(Boolean(task), (el) =>
+      .when(Boolean(task) && h >= 50, (el) =>
         el.child(div().w_full().text_center().truncate().text_size(11).text_color(t.muted).child(task)),
       );
   }

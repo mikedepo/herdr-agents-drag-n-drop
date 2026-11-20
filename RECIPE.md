@@ -1,8 +1,8 @@
 # Agents Drag n Drop
 
 Put a sub-agent on screen where you want it. Drag a sub-agent out of the agents
-list and a drop map opens under the pointer: the shown tab's panes as cards, and
-the edge you hover previews the split it will make. Let go and the sub-agent's
+list and a drop map opens under the pointer: the shown tab's panes as cards, laid
+out as they are, and the edge you hover previews the split it will make. Let go and the sub-agent's
 terminal lands there as a pane. Its pane header names it (`route-export`, not
 "Claude Code"), says what it's working on, and carries a Detach button that sends it back under its agent,
 still running, where the header's × would have ended it. The agents list it
@@ -49,10 +49,13 @@ so; **done** a 7px `done` dot; **idle** a 7px ring in `idle`.
   working on (`muted`); "Esc" (11px, `dim`) at the right.
 - One `muted` line saying what will happen: "Drop it on the edge of a pane where it
   should go.", then "docs-site goes below route-export." while aiming.
-- The map, 250px high on `canvas`, radius 8: the shown tab's panes as cards in a
-  grid of ⌈√n⌉ columns, 8px apart. A card has radius 8, a 1px `border` (`accent`
+- The map, 250px high on `canvas`, radius 8, 8px padding: the shown tab's panes as
+  cards where they are, in proportion (each split's weights), 8px apart; a grid of
+  ⌈√n⌉ columns when that isn't known. A card has radius 8, a 1px `border` (`accent`
   for the focused pane), and in its middle the program's 22px icon, the pane's
   name, and under it what a sub-agent is working on, else its folder (11px, `dim`).
+  A small card drops the icon below 80px high and the line under below 54px; the
+  name always shows.
 - Aiming at a card shows the split: the card divides at that edge into the pane,
   dimmed to half, and a landing block with the sub-agent's name (semibold) and what
   it's working on (11px, `muted`) on `accent` at 20% with a 1px `accent` border, radius 6.
@@ -142,8 +145,9 @@ Paste and the right-click switch.
   each copy draws: `props.view === "drop"` the drop map (`drop.js`), `props.tab ===
   "pane"` with `props.target` (given to the terminal menu by the app) the menu
   (`menu.js`), `props.pane` (given to pane headers) the header (`header.js`),
-  anything else the agents list (`agents.js`). Beside them: `names.js` (a pane's
-  name and a sub-agent's task, shared by the list, the header and the map),
+  anything else the agents list (`agents.js`). Beside them: `arrangement.js` (where
+  the shown tab's panes are, for the map), `names.js` (a pane's name and a
+  sub-agent's task, shared by the list, the header and the map),
   `parents.js` (the main-space lookup), `ui.js` (sizes, icons, badge, buttons, group
   header, menu, tree rail), `find-node.js`, `icons/` (20 one-colour SVGs drawn with
   `svg()`), `NOTICE.md`.
@@ -167,13 +171,23 @@ Paste and the right-click switch.
   --show-toplevel`, read-only, in each space's first terminal's folder on that
   space's machine, 5 s timeout, while "Grouped by main space" is chosen (on
   choosing it, then every 30 s). No network.
+- **Files**: only herdr-core's `docs.json`, read-only with `readTextFile`, each time
+  the drop map opens: `%LOCALAPPDATA%\herdr-core\default\docs.json` on Windows,
+  `~/.local/state/herdr-core/default/docs.json` elsewhere (on macOS,
+  `~/Library/Application Support/herdr-core/default/docs.json` first).
 - `localStorage` per copy: when each agent's status last changed, for the times.
 
 ## Watch out
 
 - **Mods can't see where panes are**: `panes()` has no geometry and a tab gives
-  only its pane count, so the map is a grid of the tab's panes, not their real
-  arrangement. Each card is still the pane it names.
+  only its pane count. herdr-core keeps the app's layout document, each tab's split
+  tree included (`row` side by side, `column` stacked, `block` a pane with its `id`,
+  `size.weight`), and saves it as `docs.json`: `"herdr-app".value.spaces[].tabs[]
+  .root`. That file isn't an API, so read it as a hint: use a tree only when it
+  names exactly the tab's panes (a split made a moment ago may not be written yet),
+  else draw a grid. A child without a weight gets its siblings' average.
+- **A previewed split halves a card**: size its contents to the half, or the pane's
+  name is clipped away and only its icon shows.
 - **A drag can't leave a mod's block**: a mod only hears the pointer over its own
   elements, and there is no in-app drag payload. The row opens the map as a popup
   under the pointer once the press has moved 6px, and the popup hears the rest of
@@ -215,8 +229,9 @@ Paste and the right-click switch.
 - `herdr-app check mods/agents-drag-n-drop` passes.
 - The list shows each agent with its status, sub-agents nested under their agent
   with what they're working on, and a sub-agent that has a pane only once.
-- Dragging a sub-agent row opens the drop map under the pointer; moving over a card
-  previews the split at the nearest edge; releasing places the sub-agent there, for
+- Dragging a sub-agent row opens the drop map under the pointer, its cards laid out
+  as the tab's panes are (one pane above three side by side shows so); moving over
+  a card previews the split at the nearest edge, the pane's name still showing; releasing places the sub-agent there, for
   each of the four edges.
 - The place button opens the same map; clicking an edge places; Open as a tab gives
   a tab; Esc closes with nothing changed.
