@@ -27,6 +27,7 @@ import {
 import { findNode } from "./find-node.js";
 import { SpaceParents } from "./parents.js";
 import { taskOf } from "./names.js";
+import { tasksOf, progressBadge, withTasks } from "./tasks.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
@@ -311,7 +312,9 @@ export class Agents {
     // Only a sub-agent without a pane can be placed.
     const own = panes().find((p) => p.terminal === k.address);
     const placeable = !own;
-    return h_flex()
+    // Its task list (hc-task): progress after its name, the list on a hover.
+    const steps = tasksOf(k.labels);
+    const row = h_flex()
       .id(`sub-${k.address}`)
       .pl(39)
       .pr(8)
@@ -365,6 +368,7 @@ export class Agents {
               .text_color(on ? t.foreground : t.muted)
               .child(label),
           )
+          .when(steps.length > 0, (el) => el.child(progressBadge(steps, t)))
           .when(Boolean(task), (el) =>
             el.child(
               div()
@@ -374,7 +378,8 @@ export class Agents {
                 .truncate()
                 .text_size(TEXT.caption)
                 .text_color(t.dim)
-                .tooltip(task)
+                // With a list, the card shows it; a tooltip too would cover the card.
+                .when(!steps.length, (el) => el.tooltip(task))
                 .child(task),
             ),
           ),
@@ -392,6 +397,7 @@ export class Agents {
         ),
       )
       .child(this.status(t, { status: st }, compact));
+    return withTasks(k.address, row, steps, label, task, t);
   }
 
   // compact: a ! for blocked where a header already says "Needs you".
@@ -479,6 +485,8 @@ export class Agents {
   readView() {
     const sort = sortOf();
     const all = terminals();
+    // Labels by address: agents() has none, and an agent's task list is in them (tasks.js).
+    this.labels = new Map(all.map((x) => [x.address, x.labels]));
     const now = Date.now();
     const unordered = agents();
     this.listed = new Map(unordered.map((a) => [a.address, a.status]));
@@ -665,7 +673,9 @@ export class Agents {
     const when = this.since(a);
     // An agent on another machine (`vps/t7`) says which.
     const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-    return h_flex()
+    // Its task list (hc-task): progress after its name, the list on a hover.
+    const steps = tasksOf(this.labels?.get(a.address));
+    const row = h_flex()
       .id(`ag-${a.address}`)
       .px(8)
       .h(30)
@@ -684,6 +694,7 @@ export class Agents {
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .when(Boolean(pic), (el) => el.child(this.agentIcon(a, pic, subs)))
       .child(this.agentName(a, view, t))
+      .when(steps.length > 0, (el) => el.child(progressBadge(steps, t)))
       .when(Boolean(machine), (el) =>
         el.child(div().text_size(TEXT.badge).text_color(t.dim).child(machine)),
       )
@@ -699,6 +710,7 @@ export class Agents {
         ),
       )
       .child(this.status(t, a, view.byPriority && !a.pinned));
+    return withTasks(a.address, row, steps, a.tab_name || view.label(a), a.space_name, t);
   }
 
   // With sub-agents, clicking the icon folds them.
