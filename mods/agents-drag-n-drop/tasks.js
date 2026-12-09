@@ -35,15 +35,25 @@ export function progressBadge(list, t) {
     .child(`${done}/${list.length}`);
 }
 
-function mark(status, t) {
+// A step's mark. The step being worked on spins only while its agent is working: a step
+// left "doing" while the agent waits (for a review, a CI run, its owner) is still current,
+// but nothing is turning, so it gets a still ring with a dot, in `blocked` if the agent
+// needs you.
+function mark(status, agentStatus, t) {
   if (status === "done") return Icon("check", 12).text_color(t.done);
-  if (status === "doing") return Icon("spinner", 12).text_color(t.working).spin(900);
+  if (status === "doing") {
+    if (agentStatus === "working") return Icon("spinner", 12).text_color(t.working).spin(900);
+    const color = agentStatus === "blocked" ? t.blocked : t.working;
+    return div().size(10).m(1).flex_none().rounded_full().border(1.5).border_color(color)
+      .flex().items_center().justify_center()
+      .child(div().size(4).rounded_full().bg(color));
+  }
   return div().size(9).m(1.5).flex_none().rounded_full().border(1.2).border_color(t.dim);
 }
 
 /** The card: whose list, how far along, then each step. A hover card draws nothing around
  *  its content, so the card brings its own surface, as the sort menu's does (ui.js Menu). */
-function card(list, title, subtitle, t) {
+function card(list, title, subtitle, agentStatus, t) {
   const done = doneOf(list);
   return v_flex()
     .w(320)
@@ -73,7 +83,7 @@ function card(list, title, subtitle, t) {
         h_flex()
           .gap(8)
           .items_start()
-          .child(div().pt(2).flex_none().child(mark(s.status, t)))
+          .child(div().pt(2).flex_none().child(mark(s.status, agentStatus, t)))
           .child(div().flex_1().min_w(0).text_size(TEXT.small)
             .text_color(s.status === "done" ? t.dim : s.status === "doing" ? t.foreground : t.muted)
             .child(s.text)),
@@ -87,7 +97,7 @@ function card(list, title, subtitle, t) {
  *  A HoverCard takes no size of its own (flex_1 on it does nothing), so in a row it shrinks
  *  to its text and the status no longer reaches the right edge. A column stretches its
  *  children across its width, so the card sits in one that takes the part's place. */
-export function withTasks(id, part, list, title, subtitle, t) {
+export function withTasks(id, part, list, title, subtitle, agentStatus, t) {
   if (!list.length) return part;
   return v_flex()
     .flex_1()
@@ -98,6 +108,6 @@ export function withTasks(id, part, list, title, subtitle, t) {
         .close_delay(250)
         .anchor("top_left")
         .trigger(part)
-        .content(card(list, title, subtitle, t)),
+        .content(card(list, title, subtitle, agentStatus, t)),
     );
 }

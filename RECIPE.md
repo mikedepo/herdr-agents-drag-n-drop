@@ -47,8 +47,10 @@ wide on `popover`, a 1px `border`, radius 10, a large shadow, 12px padding, 8px 
   is working on (11px, `dim`); at the right "2 of 5 done" (11px, `muted`).
 - A 3px bar on `border`, filled in `working` as far as the steps done go, in `done`
   when all are.
-- Each step, 5px apart: a 12px mark (a `check` in `done`; the spinner in `working`
-  for the one being worked on; a 9px ring in `dim` for one not started), then its
+- Each step, 5px apart: a 12px mark (a `check` in `done`; for the one being worked
+  on, the spinner in `working` while the agent is working, else a still 10px ring
+  with a 4px dot, in `working`, or `blocked` when the agent needs you; a 9px ring in
+  `dim` for one not started), then its
   text (12px, wrapping): `dim` when done, `foreground` when being worked on, `muted`
   when not started.
 

@@ -384,7 +384,7 @@ export class Agents {
                 .child(task),
             ),
           ),
-        steps, label, task, t,
+        steps, label, task, st, t,
       ))
       .when(placeable && this.subHovered === k.address, (el) =>
         el.child(
@@ -709,7 +709,7 @@ export class Agents {
           .items_center()
           .child(this.agentName(a, view, t))
           .when(steps.length > 0, (el) => el.child(progressBadge(steps, t))),
-        steps, a.tab_name || view.label(a), a.space_name, t,
+        steps, a.tab_name || view.label(a), a.space_name, a.status, t,
       ))
       .when(Boolean(machine), (el) =>
         el.child(div().text_size(TEXT.badge).text_color(t.dim).child(machine)),
