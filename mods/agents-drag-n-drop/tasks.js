@@ -4,7 +4,7 @@
 // on the row opens the list in a card. A row without one is drawn as before.
 
 import { div } from "gpui-kit";
-import { h_flex, v_flex, HoverCard } from "gpui-base";
+import { h_flex, v_flex, Popup } from "gpui-base";
 import { TEXT, Icon } from "./ui.js";
 
 const STATUSES = ["todo", "doing", "done"];
@@ -91,23 +91,63 @@ function card(list, title, subtitle, agentStatus, t) {
     );
 }
 
-/** A row's name part (its name, progress and task) in a hover card holding its agent's
- *  list; the part itself when there's no list. Only that part opens the card, so the row's
- *  own buttons (place, pin, fold) and its status never do.
- *  A HoverCard takes no size of its own (flex_1 on it does nothing), so in a row it shrinks
- *  to its text and the status no longer reaches the right edge. A column stretches its
- *  children across its width, so the card sits in one that takes the part's place. */
-export function withTasks(id, part, list, title, subtitle, agentStatus, t) {
-  if (!list.length) return part;
-  return v_flex()
-    .flex_1()
-    .min_w(0)
-    .child(
-      HoverCard.new(`tasks-${id}`)
-        .open_delay(450)
-        .close_delay(250)
-        .anchor("top_left")
-        .trigger(part)
-        .content(card(list, title, subtitle, agentStatus, t)),
-    );
+// The card opens beside the sidebar, never over the list: a card over the rows below kept
+// itself open while the pointer crossed it (a hover card stays open on its own card) and
+// took the clicks meant for those rows. It is held here rather than by a HoverCard, so it
+// closes as soon as the pointer leaves the name it belongs to.
+const OPEN_DELAY = 450;
+// From a row's right edge to a little past the sidebar's.
+const BESIDE = 22;
+
+/** The open card, for the whole list: which row's, and the one about to open. */
+export class TaskCards {
+  constructor() {
+    this.open = null;
+    this.pending = null;
+  }
+
+  // Entering one name may be reported before leaving the last, so leaving a name only
+  // cancels that name's own pending card.
+  hover(id, over, cx) {
+    if (over) {
+      if (this.open === id || this.pending?.id === id) return;
+      this.pending?.task.cancel();
+      const task = cx.timer.after(OPEN_DELAY, (cx) => {
+        if (this.pending?.id !== id) return;
+        this.pending = null;
+        this.open = id;
+        cx.notify();
+      });
+      this.pending = { id, task };
+      return;
+    }
+    if (this.pending?.id === id) {
+      this.pending.task.cancel();
+      this.pending = null;
+    }
+    if (this.open === id) {
+      this.open = null;
+      cx.notify();
+    }
+  }
+
+  /** A row's name part (its name, progress and task), which opens the card when its agent
+   *  has a list. Only that part does, so the row's own buttons (place, pin, fold) and its
+   *  status never open it. */
+  trigger(id, part, list) {
+    if (!list.length) return part;
+    return part.id(`tasks-name-${id}`).on_hover((over, cx) => this.hover(id, over, cx));
+  }
+
+  /** The card's anchor: a point just past the sidebar's edge, level with the row, which
+   *  must be relative. Nothing on screen until the card opens. */
+  card(id, list, title, subtitle, agentStatus, t) {
+    return Popup.new(`tasks-${id}`, div().size_full())
+      .absolute()
+      .top(-4)
+      .right(-BESIDE)
+      .size(0)
+      .anchor("top_left")
+      .when(this.open === id, (el) => el.content(card(list, title, subtitle, agentStatus, t)));
+  }
 }

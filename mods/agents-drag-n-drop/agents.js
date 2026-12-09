@@ -27,7 +27,7 @@ import {
 import { findNode } from "./find-node.js";
 import { SpaceParents } from "./parents.js";
 import { taskOf } from "./names.js";
-import { tasksOf, progressBadge, withTasks } from "./tasks.js";
+import { tasksOf, progressBadge, TaskCards } from "./tasks.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
@@ -155,6 +155,8 @@ export class Agents {
     this.sortOpen = false;
     this.sortFocus = cx.focus_handle();
     this.folded = new Set();
+    // The task card open beside the list, if any (./tasks.js).
+    this.cards = new TaskCards();
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
     // "Grouped by main space": which repository each space is in, from Git, read
@@ -316,6 +318,7 @@ export class Agents {
     const steps = tasksOf(k.labels);
     return h_flex()
       .id(`sub-${k.address}`)
+      .relative()
       .pl(39)
       .pr(8)
       .rounded(8)
@@ -355,7 +358,7 @@ export class Agents {
         ),
       )
       .when(Boolean(pic), (el) => el.child(div().mr(8).child(pic)))
-      .child(withTasks(
+      .child(this.cards.trigger(
         k.address,
         h_flex()
           .flex_1()
@@ -384,7 +387,7 @@ export class Agents {
                 .child(task),
             ),
           ),
-        steps, label, task, st, t,
+        steps,
       ))
       .when(placeable && this.subHovered === k.address, (el) =>
         el.child(
@@ -404,7 +407,8 @@ export class Agents {
           }),
         ),
       )
-      .child(this.status(t, { status: st }, compact));
+      .child(this.status(t, { status: st }, compact))
+      .when(steps.length > 0, (el) => el.child(this.cards.card(k.address, steps, label, task, st, t)));
   }
 
   // compact: a ! for blocked where a header already says "Needs you".
@@ -684,6 +688,7 @@ export class Agents {
     const steps = tasksOf(this.labels?.get(a.address));
     return h_flex()
       .id(`ag-${a.address}`)
+      .relative()
       .px(8)
       .h(30)
       .flex_none()
@@ -700,7 +705,7 @@ export class Agents {
       })
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .when(Boolean(pic), (el) => el.child(this.agentIcon(a, pic, subs)))
-      .child(withTasks(
+      .child(this.cards.trigger(
         a.address,
         h_flex()
           .flex_1()
@@ -709,7 +714,7 @@ export class Agents {
           .items_center()
           .child(this.agentName(a, view, t))
           .when(steps.length > 0, (el) => el.child(progressBadge(steps, t))),
-        steps, a.tab_name || view.label(a), a.space_name, a.status, t,
+        steps,
       ))
       .when(Boolean(machine), (el) =>
         el.child(div().text_size(TEXT.badge).text_color(t.dim).child(machine)),
@@ -725,7 +730,10 @@ export class Agents {
             .child(duration(view.now - when)),
         ),
       )
-      .child(this.status(t, a, view.byPriority && !a.pinned));
+      .child(this.status(t, a, view.byPriority && !a.pinned))
+      .when(steps.length > 0, (el) =>
+        el.child(this.cards.card(a.address, steps, a.tab_name || view.label(a), a.space_name, a.status, t)),
+      );
   }
 
   // With sub-agents, clicking the icon folds them.

@@ -40,8 +40,9 @@ Four parts, all drawn by one mod.
 - An agent or sub-agent with a task list shows its progress after its name: `2/5`
   (11px, `dim`; `done` once every step is).
 
-**The task card**, opened by resting the pointer on a row with a task list: 320px
-wide on `popover`, a 1px `border`, radius 10, a large shadow, 12px padding, 8px gaps.
+**The task card**, opened by resting the pointer on a row with a task list, beside
+the sidebar (its top-left corner 22px past the row's right edge, 4px above the row's
+top), never over the list: 320px wide on `popover`, a 1px `border`, radius 10, a large shadow, 12px padding, 8px gaps.
 
 - The row's name (12px, `foreground`) and under it its space, or what a sub-agent
   is working on (11px, `dim`); at the right "2 of 5 done" (11px, `muted`).
@@ -144,8 +145,9 @@ Paste and the right-click switch.
   Herdr's own pin, shared with Herdr's list and every window.
 - **Resting the pointer** 450ms on the name part of a row with a task list (its
   name, progress and task; not its place, pin or fold buttons, nor its status) opens
-  its task card below it; it stays open while the pointer is on that part or the
-  card, and closes 250ms after it leaves both. A step ticked off shows at once, card open or not.
+  its task card beside the sidebar; it closes as soon as the pointer leaves that part,
+  so moving on to another row never waits on it. A step ticked off shows at once, card
+  open or not.
   Such a sub-agent's task text drops its tooltip, which would cover the card.
 - **Task lists** are the terminal's labels `task.1`, `task.2`... (in number order),
   each `todo|`, `doing|` or `done|` and the step's text. `tools/hc-task` writes them:
@@ -197,7 +199,7 @@ Paste and the right-click switch.
   `pane.focus`, `terminal.keep`, `pane.swap`, `terminal.park`, `terminal.peek`,
   `terminal.pin`, `terminal.copy`, `terminal.paste`, `terminal.right_click`,
   `pane.split`, `pane.zoom`, `pane.close`, `layout.resize`. **gpui-base**:
-  `h_flex`, `v_flex`, `Popover` (the sort menu), `HoverCard` (the task card).
+  `h_flex`, `v_flex`, `Popover` (the sort menu), `Popup` (the task card).
 - **Programs**: only `git rev-parse --path-format=absolute --git-common-dir
   --show-toplevel`, read-only, in each space's first terminal's folder on that
   space's machine, 5 s timeout, while "Grouped by main space" is chosen (on
@@ -249,11 +251,17 @@ Paste and the right-click switch.
 - **A sub-agent's title is in `terminals()`** (`title`), with a pane or without:
   `hc ls --json` doesn't print it, `hc get` does. Its name is often a reference its
   title starts with (`PR-12: …`): drop it, or the row says it twice.
-- **A `HoverCard` draws nothing around its content**: no background, border or
-  shadow, so the rows under it show through. The card brings its own surface.
-- **A `HoverCard` takes no size of its own**: `flex_1` on it does nothing, so in a
-  row it shrinks to its text and the status after it leaves the right edge. Put it in
-  a `v_flex().flex_1().min_w(0)`, which stretches it across.
+- **Not a `HoverCard`**: it stays open while the pointer is on its card, so a card
+  opened over the rows below caught the pointer on its way to them and took their
+  clicks. The card is a `Popup` the list opens and closes itself (450ms after the
+  pointer rests on a name, at once when it leaves), anchored to a zero-size point at
+  the row's right edge plus 22px (`absolute()` in a `relative()` row), so it opens
+  past the sidebar's edge. A popup is clamped into the window, so near the bottom it
+  moves up, still beside the list.
+- **A popup draws nothing around its content**: no background, border or shadow.
+  The card brings its own surface.
+- **Entering a row can be reported before leaving the last one**: leaving a name
+  cancels only that name's pending card, or the next row's never opens.
 - **A button in a pressable row presses the row too**, and its click stops the
   release from reaching the row: the place button forgets the row's press when it
   opens the map, or moving off it reads as a drag and opens a second map.
