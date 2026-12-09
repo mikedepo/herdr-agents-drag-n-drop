@@ -6,6 +6,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Popup } from "gpui-base";
 import { TEXT, Icon } from "./ui.js";
+import { visibleSteps, GAP } from "./task-fit.js";
 
 const STATUSES = ["todo", "doing", "done"];
 
@@ -51,10 +52,46 @@ function mark(status, agentStatus, t) {
   return div().size(9).m(1.5).flex_none().rounded_full().border(1.2).border_color(t.dim);
 }
 
-/** The card: whose list, how far along, then each step. A hover card draws nothing around
- *  its content, so the card brings its own surface, as the sort menu's does (ui.js Menu). */
+// The window's height, read while the card is drawn (the only time it may be); a guess
+// without one.
+function windowHeight() {
+  try {
+    return globalThis.window?.viewport_size?.()?.height ?? 900;
+  } catch {
+    return 900;
+  }
+}
+
+/** A step: its mark, then its text; a done one on a single line. */
+function stepRow(s, agentStatus, t) {
+  return h_flex()
+    .gap(8)
+    .items_start()
+    .child(div().pt(2).flex_none().child(mark(s.status, agentStatus, t)))
+    .child(div().flex_1().min_w(0).text_size(TEXT.small)
+      .text_color(s.status === "done" ? t.dim : s.status === "doing" ? t.foreground : t.muted)
+      .when(s.status === "done", (el) => el.truncate())
+      .child(s.text));
+}
+
+/** The line that stands for steps the card folds away (task-fit.js). */
+function foldedRow(markEl, text, t) {
+  return h_flex()
+    .gap(8)
+    .items_center()
+    .child(div().flex_none().child(markEl))
+    .child(div().flex_1().min_w(0).text_size(TEXT.small).text_color(t.dim).child(text));
+}
+
+/** "13 more steps done", "1 more step not started". */
+const moreSteps = (n, what) => `${n} more ${n === 1 ? "step" : "steps"} ${what}`;
+
+/** The card: whose list, how far along, then its steps, as many as fit (task-fit.js). A hover
+ *  card draws nothing around its content, so the card brings its own surface, as the sort
+ *  menu's does (ui.js Menu). */
 function card(list, title, subtitle, agentStatus, t) {
   const done = doneOf(list);
+  const shown = visibleSteps(list, windowHeight());
   return v_flex()
     .w(320)
     .p(12)
@@ -79,15 +116,13 @@ function card(list, title, subtitle, agentStatus, t) {
         .child(div().h_full().rounded_full().bg(done === list.length ? t.done : t.working).w(Math.round((296 * done) / Math.max(1, list.length)))),
     )
     .child(
-      v_flex().gap(5).children(list.map((s) =>
-        h_flex()
-          .gap(8)
-          .items_start()
-          .child(div().pt(2).flex_none().child(mark(s.status, agentStatus, t)))
-          .child(div().flex_1().min_w(0).text_size(TEXT.small)
-            .text_color(s.status === "done" ? t.dim : s.status === "doing" ? t.foreground : t.muted)
-            .child(s.text)),
-      )),
+      v_flex()
+        .gap(GAP)
+        .when(shown.earlierDone > 0, (el) =>
+          el.child(foldedRow(Icon("check", 12).text_color(t.done), moreSteps(shown.earlierDone, "done"), t)))
+        .children(shown.steps.map((s) => stepRow(s, agentStatus, t)))
+        .when(shown.moreTodo > 0, (el) =>
+          el.child(foldedRow(mark("todo", agentStatus, t), moreSteps(shown.moreTodo, "not started"), t))),
     );
 }
 

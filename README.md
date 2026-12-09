@@ -21,8 +21,11 @@ list and drop it into the tab you're looking at, beside any pane.
   their repository), name prefix or priority. Pins are Herdr's own.
 - **Task lists.** An agent that keeps a task list shows its progress on its row
   (`2/5`); rest the pointer on the row and the list opens: done, being worked on,
-  not started. Its owner writes the list when it hands out the work, and the agent
-  ticks it off, with the `hc-task` command (see [Task lists](#task-lists)).
+  not started. A long-running agent's list keeps to the window: its last few done
+  steps show and the older ones fold into one line ("13 more steps done"), and if
+  it's still too tall, so do the last steps not started. Its owner writes the list
+  when it hands out the work, and the agent ticks it off, with the `hc-task`
+  command (see [Task lists](#task-lists)).
 - **Copy and Paste on right-click.** The terminal's right-click menu adds Copy and
   Paste for the terminal you clicked. Copy stays greyed out until text is selected,
   so it never reaches a working agent as Ctrl+C.

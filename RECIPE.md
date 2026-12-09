@@ -52,8 +52,16 @@ top), never over the list: 320px wide on `popover`, a 1px `border`, radius 10, a
   on, the spinner in `working` while the agent is working, else a still 10px ring
   with a 4px dot, in `working`, or `blocked` when the agent needs you; a 9px ring in
   `dim` for one not started), then its
-  text (12px, wrapping): `dim` when done, `foreground` when being worked on, `muted`
-  when not started.
+  text (12px, wrapping; one line, cut with an ellipsis, when done): `dim` when done,
+  `foreground` when being worked on, `muted` when not started.
+- A long list fits the window (`task-fit.js`): every step not done shows, but of the
+  done ones only the last 5 (by number); the older ones fold into a first line, a
+  `check` in `done` and "13 more steps done" (12px, `dim`). If the card would still
+  be taller than the window (each step's height guessed from its text: 18px a line,
+  40 characters a line, plus the gap; 110px for the rest of the card), the last
+  steps not started fold, one at a time, into a last line: a not-started ring and
+  "3 more steps not started". The step being worked on always shows. The header
+  still counts every step.
 
 Statuses, the same everywhere: **working** a 12px spinner in `working`, turning once
 every 900ms; **blocked** a "Needs you" badge (18px high, radius 5, `blocked` text on
@@ -179,7 +187,8 @@ Paste and the right-click switch.
   the shown tab's panes are, for the map), `names.js` (a pane's name and a
   sub-agent's task, shared by the list, the header and the map),
   `parents.js` (the main-space lookup), `tasks.js` (task lists from labels, the
-  progress badge and the task card), `ui.js` (sizes, icons, badge, buttons, group
+  progress badge and the task card), `task-fit.js` (which steps a card shows, so it
+  fits the window; no imports, so Node can try it), `ui.js` (sizes, icons, badge, buttons, group
   header, menu, tree rail), `find-node.js`, `icons/` (20 one-colour SVGs drawn with
   `svg()`), `NOTICE.md`.
 - **`tools/hc-task`**, outside the mod: `hc-task.ps1` (Windows PowerShell 5.1),
@@ -258,7 +267,11 @@ Paste and the right-click switch.
   pointer rests on a name, at once when it leaves), anchored to a zero-size point at
   the row's right edge plus 22px (`absolute()` in a `relative()` row), so it opens
   past the sidebar's edge. A popup is clamped into the window, so near the bottom it
-  moves up, still beside the list.
+  moves up, still beside the list; one taller than the window runs off its bottom,
+  and it can't scroll (it closes when the pointer leaves the name), hence
+  `task-fit.js`. The window's height is the ambient `window.viewport_size()`, legal
+  only while drawing (read it as `globalThis.window`: `herdr`'s `window()` is another
+  thing).
 - **A popup draws nothing around its content**: no background, border or shadow.
   The card brings its own surface.
 - **Entering a row can be reported before leaving the last one**: leaving a name
