@@ -41,13 +41,20 @@ function mark(status, t) {
   return div().size(9).m(1.5).flex_none().rounded_full().border(1.2).border_color(t.dim);
 }
 
-/** The card: whose list, how far along, then each step. */
+/** The card: whose list, how far along, then each step. A hover card draws nothing around
+ *  its content, so the card brings its own surface, as the sort menu's does (ui.js Menu). */
 function card(list, title, subtitle, t) {
   const done = doneOf(list);
   return v_flex()
     .w(320)
     .p(12)
     .gap(8)
+    .rounded(10)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.popover)
+    .shadow_lg()
+    .text_color(t.foreground)
     .child(
       h_flex()
         .gap(8)
