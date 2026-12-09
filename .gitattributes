@@ -1,0 +1,3 @@
+# The Git Bash launcher must keep LF line endings, the .cmd one CRLF.
+tools/hc-task text eol=lf
+tools/hc-task.cmd text eol=crlf

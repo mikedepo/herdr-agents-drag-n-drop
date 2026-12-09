@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Git Bash launcher for hc-task.ps1 (see hc-task --help).
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$(dirname "$0")")\hc-task.ps1" "$@"

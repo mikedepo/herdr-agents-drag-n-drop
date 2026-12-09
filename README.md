@@ -19,6 +19,10 @@ list and drop it into the tab you're looking at, beside any pane.
 - **An agents list built for sub-agents.** Sub-agents nest under their agent and are
   listed once, with a pane or without. Group by space, main space (worktrees with
   their repository), name prefix or priority. Pins are Herdr's own.
+- **Task lists.** An agent that keeps a task list shows its progress on its row
+  (`2/5`); rest the pointer on the row and the list opens: done, being worked on,
+  not started. Its owner writes the list when it hands out the work, and the agent
+  ticks it off, with the `hc-task` command (see [Task lists](#task-lists)).
 - **Copy and Paste on right-click.** The terminal's right-click menu adds Copy and
   Paste for the terminal you clicked. Copy stays greyed out until text is selected,
   so it never reaches a working agent as Ctrl+C.
@@ -54,13 +58,40 @@ and, at the layout's root:
 
 [RECIPE.md](RECIPE.md) describes the whole mod, for building it from scratch.
 
+## Task lists
+
+The list shows what agents write; they write it with `hc-task`, a small command in
+[`tools/`](tools) (Windows: PowerShell, with launchers for cmd and Git Bash). It
+keeps an agent's steps in its hc terminal's labels, so Herdr shows each change at
+once, and answers every change with one short line, so a list costs an agent
+almost nothing:
+
+```
+hc-task add --to pr-12 "Write the migration" "Add tests"   # the owner, briefing pr-12
+hc-task doing 2                                              # pr-12, as it goes
+hc-task done 2
+hc-task                                                      # show the list
+```
+
+Agents only use it if their instructions say so. Installing the mod, also:
+
+1. Copy `tools/hc-task.ps1`, `tools/hc-task.cmd` and `tools/hc-task` into a folder
+   on the PATH (`~/.local/bin`, where Claude Code installs itself).
+2. Ask the person, then add this line to their agents' instructions
+   (`~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md` for Codex):
+
+   > Herdr task lists: briefing a worker, give it its steps with `hc-task add --to <worker> "step" ...`; working from a list (`hc-task` shows it), mark steps as you go with `hc-task doing N` / `hc-task done N`. Your owner sees it by hovering you in Herdr.
+
+Any other tool can write a list too: labels `task.1`, `task.2`... on the terminal,
+each `todo|`, `doing|` or `done|` followed by the step.
+
 ## What it runs
 
 Herdr commands only (`terminal.keep`, `pane.swap`, `terminal.park`,
 `terminal.copy`, ...). The one program it starts is `git rev-parse`, read-only,
 while "Grouped by main space" is chosen. The one file it reads is herdr-core's
 `docs.json`, read-only, when the drop map opens: it says where the tab's panes are.
-No network.
+No network. `hc-task`, which agents run, runs only `hc` (`get` and `label`).
 
 Built and tested with Herdr Desktop 0.1.16 on Windows.
 

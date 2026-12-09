@@ -37,6 +37,20 @@ Four parts, all drawn by one mod.
   place button (`panel-right`, 13px) before the status.
 - Narrower than 160px: a rail of numbered rows with only their status, and `»`
   at the bottom to widen it again.
+- An agent or sub-agent with a task list shows its progress after its name: `2/5`
+  (11px, `dim`; `done` once every step is).
+
+**The task card**, opened by resting the pointer on a row with a task list: 320px
+wide on `popover`, a 1px `border`, radius 10, a large shadow, 12px padding, 8px gaps.
+
+- The row's name (12px, `foreground`) and under it its space, or what a sub-agent
+  is working on (11px, `dim`); at the right "2 of 5 done" (11px, `muted`).
+- A 3px bar on `border`, filled in `working` as far as the steps done go, in `done`
+  when all are.
+- Each step, 5px apart: a 12px mark (a `check` in `done`; the spinner in `working`
+  for the one being worked on; a 9px ring in `dim` for one not started), then its
+  text (12px, wrapping): `dim` when done, `foreground` when being worked on, `muted`
+  when not started.
 
 Statuses, the same everywhere: **working** a 12px spinner in `working`, turning once
 every 900ms; **blocked** a "Needs you" badge (18px high, radius 5, `blocked` text on
@@ -126,6 +140,16 @@ Paste and the right-click switch.
   Priority, it shows the group's most urgent status.
 - **Hovering** an agent row swaps its time for a pin button: pin and unpin use
   Herdr's own pin, shared with Herdr's list and every window.
+- **Resting the pointer** 450ms on a row with a task list opens its task card below
+  the row; it stays open while the pointer is on the row or the card, and closes
+  250ms after it leaves both. A step ticked off shows at once, card open or not.
+  Such a sub-agent's task text drops its tooltip, which would cover the card.
+- **Task lists** are the terminal's labels `task.1`, `task.2`... (in number order),
+  each `todo|`, `doing|` or `done|` and the step's text. `tools/hc-task` writes them:
+  `hc-task add --to <worker> "step" ...` (the owner), `hc-task doing N`, `done N`,
+  `todo N`, `rm N`, `clear`, and `hc-task` alone to show the list; `--to` names
+  another terminal, else the agent's own (`HC_TERMINAL_ID`). Every change answers
+  with one line: `pr-12: 1/2 done, doing 2: Add tests`.
 - **A sub-agent with a pane** is listed once, nested under its agent, unless
   pinned.
 - **Sorting**, from the sort button's menu: Priority (sections Needs you, Done,
@@ -148,9 +172,13 @@ Paste and the right-click switch.
   anything else the agents list (`agents.js`). Beside them: `arrangement.js` (where
   the shown tab's panes are, for the map), `names.js` (a pane's name and a
   sub-agent's task, shared by the list, the header and the map),
-  `parents.js` (the main-space lookup), `ui.js` (sizes, icons, badge, buttons, group
+  `parents.js` (the main-space lookup), `tasks.js` (task lists from labels, the
+  progress badge and the task card), `ui.js` (sizes, icons, badge, buttons, group
   header, menu, tree rail), `find-node.js`, `icons/` (20 one-colour SVGs drawn with
   `svg()`), `NOTICE.md`.
+- **`tools/hc-task`**, outside the mod: `hc-task.ps1` (Windows PowerShell 5.1),
+  `hc-task.cmd` and an extensionless Git Bash launcher (LF), for a folder on the
+  PATH. It reads the list with `hc get --json` and writes it with `hc label`.
 - **Three references in a layout the person owns**, nothing else changed:
   - the agents block: `{ "id": "agents", "type": "block", "content": { "mod": "agents-drag-n-drop" } }`;
   - the tab block's pane header: `"pane": { "header": { "content": { "mod":
@@ -166,7 +194,7 @@ Paste and the right-click switch.
   `pane.focus`, `terminal.keep`, `pane.swap`, `terminal.park`, `terminal.peek`,
   `terminal.pin`, `terminal.copy`, `terminal.paste`, `terminal.right_click`,
   `pane.split`, `pane.zoom`, `pane.close`, `layout.resize`. **gpui-base**:
-  `h_flex`, `v_flex`, `Popover` (the sort menu).
+  `h_flex`, `v_flex`, `Popover` (the sort menu), `HoverCard` (the task card).
 - **Programs**: only `git rev-parse --path-format=absolute --git-common-dir
   --show-toplevel`, read-only, in each space's first terminal's folder on that
   space's machine, 5 s timeout, while "Grouped by main space" is chosen (on
@@ -218,6 +246,14 @@ Paste and the right-click switch.
 - **A sub-agent's title is in `terminals()`** (`title`), with a pane or without:
   `hc ls --json` doesn't print it, `hc get` does. Its name is often a reference its
   title starts with (`PR-12: …`): drop it, or the row says it twice.
+- **A `HoverCard` draws nothing around its content**: no background, border or
+  shadow, so the rows under it show through. The card brings its own surface.
+- **`agents()` has no labels**: read an agent's task list from `terminals()`.
+- **`hc label` answers with the terminal's whole facts as JSON** (about 1 KB when
+  piped, as it is for an agent): `hc-task` prints one line instead, so a step ticked
+  off costs an agent a few tokens, not a few hundred.
+- **Windows PowerShell 5.1 reads a script without a byte-order mark in the ANSI code
+  page**: keep `hc-task.ps1` ASCII, or its `·` prints as `Â·`.
 - **Write `mod.json` before the other files**: the first time Herdr sees a mod
   folder without one, it docks a copy into the shown layout.
 - **Herdr's shipped layouts are read-only**: clone `main` (`layout.clone`) and
@@ -244,3 +280,6 @@ Paste and the right-click switch.
 - A pin from the list shows in the Pinned group, and in Herdr's own agents list.
 - With "Grouped by main space", a worktree's agents sit under its main checkout's
   space.
+- `hc-task add --to <sub-agent> "a" "b" "c"` then `hc-task done 1 --to <sub-agent>`
+  shows `1/3` on its row at once; resting the pointer there opens the card, solid
+  over the rows below, with one step ticked; `hc-task clear` takes the badge away.
