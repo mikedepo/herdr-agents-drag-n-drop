@@ -81,13 +81,23 @@ function card(list, title, subtitle, t) {
     );
 }
 
-/** The row in a hover card holding its agent's list; the row itself when there's no list. */
-export function withTasks(id, row, list, title, subtitle, t) {
-  if (!list.length) return row;
-  return HoverCard.new(`tasks-${id}`)
-    .open_delay(450)
-    .close_delay(250)
-    .anchor("top_left")
-    .trigger(row)
-    .content(card(list, title, subtitle, t));
+/** A row's name part (its name, progress and task) in a hover card holding its agent's
+ *  list; the part itself when there's no list. Only that part opens the card, so the row's
+ *  own buttons (place, pin, fold) and its status never do.
+ *  A HoverCard takes no size of its own (flex_1 on it does nothing), so in a row it shrinks
+ *  to its text and the status no longer reaches the right edge. A column stretches its
+ *  children across its width, so the card sits in one that takes the part's place. */
+export function withTasks(id, part, list, title, subtitle, t) {
+  if (!list.length) return part;
+  return v_flex()
+    .flex_1()
+    .min_w(0)
+    .child(
+      HoverCard.new(`tasks-${id}`)
+        .open_delay(450)
+        .close_delay(250)
+        .anchor("top_left")
+        .trigger(part)
+        .content(card(list, title, subtitle, t)),
+    );
 }

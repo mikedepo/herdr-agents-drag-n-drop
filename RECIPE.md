@@ -140,9 +140,10 @@ Paste and the right-click switch.
   Priority, it shows the group's most urgent status.
 - **Hovering** an agent row swaps its time for a pin button: pin and unpin use
   Herdr's own pin, shared with Herdr's list and every window.
-- **Resting the pointer** 450ms on a row with a task list opens its task card below
-  the row; it stays open while the pointer is on the row or the card, and closes
-  250ms after it leaves both. A step ticked off shows at once, card open or not.
+- **Resting the pointer** 450ms on the name part of a row with a task list (its
+  name, progress and task; not its place, pin or fold buttons, nor its status) opens
+  its task card below it; it stays open while the pointer is on that part or the
+  card, and closes 250ms after it leaves both. A step ticked off shows at once, card open or not.
   Such a sub-agent's task text drops its tooltip, which would cover the card.
 - **Task lists** are the terminal's labels `task.1`, `task.2`... (in number order),
   each `todo|`, `doing|` or `done|` and the step's text. `tools/hc-task` writes them:
@@ -248,6 +249,12 @@ Paste and the right-click switch.
   title starts with (`PR-12: …`): drop it, or the row says it twice.
 - **A `HoverCard` draws nothing around its content**: no background, border or
   shadow, so the rows under it show through. The card brings its own surface.
+- **A `HoverCard` takes no size of its own**: `flex_1` on it does nothing, so in a
+  row it shrinks to its text and the status after it leaves the right edge. Put it in
+  a `v_flex().flex_1().min_w(0)`, which stretches it across.
+- **A button in a pressable row presses the row too**, and its click stops the
+  release from reaching the row: the place button forgets the row's press when it
+  opens the map, or moving off it reads as a drag and opens a second map.
 - **`agents()` has no labels**: read an agent's task list from `terminals()`.
 - **`hc label` answers with the terminal's whole facts as JSON** (about 1 KB when
   piped, as it is for an agent): `hc-task` prints one line instead, so a step ticked

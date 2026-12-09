@@ -312,9 +312,9 @@ export class Agents {
     // Only a sub-agent without a pane can be placed.
     const own = panes().find((p) => p.terminal === k.address);
     const placeable = !own;
-    // Its task list (hc-task): progress after its name, the list on a hover.
+    // Its task list (hc-task): progress after its name, the list on hovering the name.
     const steps = tasksOf(k.labels);
-    const row = h_flex()
+    return h_flex()
       .id(`sub-${k.address}`)
       .pl(39)
       .pr(8)
@@ -355,7 +355,8 @@ export class Agents {
         ),
       )
       .when(Boolean(pic), (el) => el.child(div().mr(8).child(pic)))
-      .child(
+      .child(withTasks(
+        k.address,
         h_flex()
           .flex_1()
           .min_w(0)
@@ -383,7 +384,8 @@ export class Agents {
                 .child(task),
             ),
           ),
-      )
+        steps, label, task, t,
+      ))
       .when(placeable && this.subHovered === k.address, (el) =>
         el.child(
           IconButton({
@@ -392,12 +394,17 @@ export class Agents {
             label: "Place in this tab",
             iconSize: 13,
             muted: true,
-            onClick: () => this.openDropMap(k.address, label),
+            // Pressing the button also pressed the row, and the button's click stops the
+            // release from reaching it: forget that press, or moving off the button would
+            // read as a drag and open a second map.
+            onClick: () => {
+              this.subPress = null;
+              this.openDropMap(k.address, label);
+            },
           }),
         ),
       )
       .child(this.status(t, { status: st }, compact));
-    return withTasks(k.address, row, steps, label, task, t);
   }
 
   // compact: a ! for blocked where a header already says "Needs you".
@@ -673,9 +680,9 @@ export class Agents {
     const when = this.since(a);
     // An agent on another machine (`vps/t7`) says which.
     const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-    // Its task list (hc-task): progress after its name, the list on a hover.
+    // Its task list (hc-task): progress after its name, the list on hovering the name.
     const steps = tasksOf(this.labels?.get(a.address));
-    const row = h_flex()
+    return h_flex()
       .id(`ag-${a.address}`)
       .px(8)
       .h(30)
@@ -693,8 +700,17 @@ export class Agents {
       })
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .when(Boolean(pic), (el) => el.child(this.agentIcon(a, pic, subs)))
-      .child(this.agentName(a, view, t))
-      .when(steps.length > 0, (el) => el.child(progressBadge(steps, t)))
+      .child(withTasks(
+        a.address,
+        h_flex()
+          .flex_1()
+          .min_w(0)
+          .gap(9)
+          .items_center()
+          .child(this.agentName(a, view, t))
+          .when(steps.length > 0, (el) => el.child(progressBadge(steps, t))),
+        steps, a.tab_name || view.label(a), a.space_name, t,
+      ))
       .when(Boolean(machine), (el) =>
         el.child(div().text_size(TEXT.badge).text_color(t.dim).child(machine)),
       )
@@ -710,7 +726,6 @@ export class Agents {
         ),
       )
       .child(this.status(t, a, view.byPriority && !a.pinned));
-    return withTasks(a.address, row, steps, a.tab_name || view.label(a), a.space_name, t);
   }
 
   // With sub-agents, clicking the icon folds them.
