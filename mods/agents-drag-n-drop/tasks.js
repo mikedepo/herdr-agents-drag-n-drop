@@ -131,12 +131,29 @@ export class TaskCards {
     }
   }
 
+  // A press on the name takes the person somewhere else: a click peeks at the agent or
+  // goes to its pane, and a drag opens the drop map. The peek and the map open over the
+  // window, and the pointer then rests on them instead of the name, but the name never
+  // hears that it left. The card stayed open over the peek, with nothing to close it.
+  // So a press closes the card and drops one about to open.
+  dismiss(cx) {
+    this.pending?.task.cancel();
+    this.pending = null;
+    if (this.open !== null) {
+      this.open = null;
+      cx.notify();
+    }
+  }
+
   /** A row's name part (its name, progress and task), which opens the card when its agent
    *  has a list. Only that part does, so the row's own buttons (place, pin, fold) and its
    *  status never open it. */
   trigger(id, part, list) {
     if (!list.length) return part;
-    return part.id(`tasks-name-${id}`).on_hover((over, cx) => this.hover(id, over, cx));
+    return part
+      .id(`tasks-name-${id}`)
+      .on_hover((over, cx) => this.hover(id, over, cx))
+      .on_mouse_down("left", (_e, cx) => this.dismiss(cx));
   }
 
   /** The card's anchor: a point just past the sidebar's edge, level with the row, which

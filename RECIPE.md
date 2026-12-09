@@ -146,8 +146,9 @@ Paste and the right-click switch.
 - **Resting the pointer** 450ms on the name part of a row with a task list (its
   name, progress and task; not its place, pin or fold buttons, nor its status) opens
   its task card beside the sidebar; it closes as soon as the pointer leaves that part,
-  so moving on to another row never waits on it. A step ticked off shows at once, card
-  open or not.
+  so moving on to another row never waits on it, and when it is pressed (clicking
+  peeks or goes to the pane, dragging opens the drop map). A step ticked off shows at
+  once, card open or not.
   Such a sub-agent's task text drops its tooltip, which would cover the card.
 - **Task lists** are the terminal's labels `task.1`, `task.2`... (in number order),
   each `todo|`, `doing|` or `done|` and the step's text. `tools/hc-task` writes them:
@@ -262,6 +263,10 @@ Paste and the right-click switch.
   The card brings its own surface.
 - **Entering a row can be reported before leaving the last one**: leaving a name
   cancels only that name's pending card, or the next row's never opens.
+- **Opening something over the window doesn't end a hover**: a click peeks, and
+  the pointer then rests on the peek, but the name never hears that it left. The
+  card stayed open on top of the peek, with nothing to close it. Pressing the name
+  closes the card and cancels one about to open.
 - **A button in a pressable row presses the row too**, and its click stops the
   release from reaching the row: the place button forgets the row's press when it
   opens the map, or moving off it reads as a drag and opens a second map.
@@ -299,4 +304,5 @@ Paste and the right-click switch.
   space.
 - `hc-task add --to <sub-agent> "a" "b" "c"` then `hc-task done 1 --to <sub-agent>`
   shows `1/3` on its row at once; resting the pointer there opens the card, solid
-  over the rows below, with one step ticked; `hc-task clear` takes the badge away.
+  over the rows below, with one step ticked; clicking the name then peeks with no
+  card left over the peek; `hc-task clear` takes the badge away.
